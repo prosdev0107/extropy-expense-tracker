@@ -75,7 +75,7 @@ export const handler: APIGatewayProxyHandlerV2 = async (event) => {
     if (!validated.valid) {
       return badRequest(validated.error);
     }
-    const { email } = validated;
+    const { email, password } = validated;
     const table = USERS_TABLE();
     if (!table) return badRequest("Server misconfiguration");
 
@@ -95,7 +95,7 @@ export const handler: APIGatewayProxyHandlerV2 = async (event) => {
     }
 
     const user = Item as { userId: string; email: string; passwordHash: string };
-    const valid = await bcrypt.compare(body.password, user.passwordHash);
+    const valid = await bcrypt.compare(password, user.passwordHash);
     if (!valid) {
       return unauthorized("Invalid email or password");
     }

@@ -34567,7 +34567,7 @@ function validateLoginInput(body) {
   if (!email) {
     return { valid: false, error: "Email and password are required" };
   }
-  return { valid: true, email };
+  return { valid: true, email, password: String(body.password) };
 }
 
 // src/lib/response.ts
@@ -34701,7 +34701,7 @@ var handler = async (event) => {
     if (!validated.valid) {
       return badRequest(validated.error);
     }
-    const { email } = validated;
+    const { email, password } = validated;
     const table = USERS_TABLE();
     if (!table) return badRequest("Server misconfiguration");
     const { Items } = await docClient.send(
@@ -34718,7 +34718,7 @@ var handler = async (event) => {
       return unauthorized("Invalid email or password");
     }
     const user = Item;
-    const valid = await import_bcryptjs.default.compare(body.password, user.passwordHash);
+    const valid = await import_bcryptjs.default.compare(password, user.passwordHash);
     if (!valid) {
       return unauthorized("Invalid email or password");
     }

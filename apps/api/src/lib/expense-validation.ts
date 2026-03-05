@@ -8,7 +8,7 @@ export interface ExpenseBody {
   date?: string;
 }
 
-export function validateExpenseCreateBody(body: unknown): { valid: true; data: ExpenseBody } | { valid: false; error: string } {
+export function validateExpenseCreateBody(body: unknown): { valid: true; data: { amount: number; description?: string; categoryId: string; date: string } } | { valid: false; error: string } {
   if (!body || typeof body !== "object") {
     return { valid: false, error: "amount, categoryId, and date are required" };
   }

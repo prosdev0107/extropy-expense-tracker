@@ -3,13 +3,14 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "build": "tsc --noEmit && serverless package",
+    "build": "tsc -p tsconfig.build.json --noEmit && serverless package",
     "deploy": "serverless deploy --stage prod",
     "dev": "serverless offline --stage dev",
     "invoke:local": "serverless invoke local -f",
     "lint": "eslint --fix src",
     "test": "vitest run",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "typecheck": "tsc -p tsconfig.build.json --noEmit"
   },
   "devDependencies": {
     "@vitest/coverage-v8": "^2.0.0",

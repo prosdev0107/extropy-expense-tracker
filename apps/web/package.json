@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "lint": "eslint --fix src",
     "test": "vitest run",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "typecheck": "tsc -p tsconfig.build.json --noEmit"
   },
   "dependencies": {
     "react": "^18.3.1",

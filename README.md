@@ -4,6 +4,13 @@ A fullstack expense-tracking application with a conversational AI assistant. Use
 
 **Stack:** React 18, TypeScript, Vite · AWS Lambda, API Gateway · DynamoDB · pnpm monorepo · Deployed on AWS.
 
+Live Demo: 
+frontend - http://extropy-expense-tracker-web.s3-website-us-east-1.amazonaws.com/
+api - VITE_API_URL=https://s9xh5m4opg.execute-api.us-east-1.amazonaws.com
+
+Repo:
+https://github.com/prosdev0107/extropy-expense-tracker
+
 ---
 
 ## In a Nutshell
@@ -215,7 +222,22 @@ Fill these in when the repo and deployments are public:
 
 ---
 
-**Commands (from repo root):** `pnpm run dev` (API + web), `pnpm run build` (build all), `pnpm run deploy` (API + web), `pnpm run lint`, `pnpm run test`. Type-check: `tsc --noEmit` in each app.
+**Commands (from repo root):** `pnpm run dev` (API + web), `pnpm run build` (build all), `pnpm run deploy` (API + web), `pnpm run lint`, `pnpm run test`. Type-check: see [Before you submit](#before-you-submit-required-checks) below.
+
+---
+
+## Before You Submit (Required Checks)
+
+Run these and fix any failures before sharing:
+
+| Check | Command | Where |
+|-------|---------|--------|
+| **Type checking** | `pnpm run typecheck` | Repo root (runs in both apps) or `pnpm run typecheck` in `apps/api` / `apps/web` |
+| **Linting** | `pnpm run lint` | Repo root (both apps) |
+| **Tests** | `pnpm test` | Repo root (api + web) |
+
+- **API type-check** uses `tsconfig.build.json` (test files excluded); **web** same. Application code must have no type errors.
+- **Style compliance:** Code follows the project principles — minimalistic, functional where it helps, immutability (const, no unnecessary mutation), single responsibility, DRY, clear layering.
 
 ---
 

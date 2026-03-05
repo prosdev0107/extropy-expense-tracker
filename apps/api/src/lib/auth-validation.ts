@@ -39,7 +39,7 @@ export interface LoginInput {
   password?: string;
 }
 
-export function validateLoginInput(body: LoginInput | null): { valid: true; email: string } | { valid: false; error: string } {
+export function validateLoginInput(body: LoginInput | null): { valid: true; email: string; password: string } | { valid: false; error: string } {
   if (!body || typeof body !== "object") {
     return { valid: false, error: "Email and password are required" };
   }
@@ -50,5 +50,5 @@ export function validateLoginInput(body: LoginInput | null): { valid: true; emai
   if (!email) {
     return { valid: false, error: "Email and password are required" };
   }
-  return { valid: true, email };
+  return { valid: true, email, password: String(body.password) };
 }
