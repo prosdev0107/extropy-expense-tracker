@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+
+# Env files (secrets)
+.env
+.env.local
+.env.*.local
+apps/api/.env
+apps/api/.env.dev
+apps/api/.env.prod
+apps/web/.env
+apps/web/.env.development
+apps/web/.env.production
+
+# Build / Serverless
+.serverless/
+dist/
+apps/web/dist
+coverage/
+
+# IDE / OS
+.idea/
+.vscode/
+*.log
+.DS_Store
+Thumbs.db

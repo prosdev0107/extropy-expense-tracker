@@ -1,0 +1,419 @@
+openapi: 3.0.3
+info:
+  title: Expense Tracker API
+  description: REST API for the Personal Expense Tracker and AI Smart Assistant.
+  version: 0.1.0
+
+servers:
+  - url: https://{apiId}.execute-api.{region}.amazonaws.com
+    variables:
+      apiId: ""
+      region: us-east-1
+  - url: http://localhost:3000
+    description: Local (serverless-offline)
+
+tags:
+  - name: Auth
+    description: Sign up and sign in
+  - name: Expenses
+    description: Expense CRUD and list
+  - name: Categories
+    description: Category list and custom categories
+  - name: Report
+    description: Spending totals and breakdown
+  - name: AI
+    description: Conversational assistant over user data
+
+paths:
+  /auth/register:
+    post:
+      tags: [Auth]
+      summary: Sign up
+      operationId: register
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterBody"
+      responses:
+        "201":
+          description: User created and signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Sign in
+      operationId: login
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginBody"
+      responses:
+        "200":
+          description: Signed in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /expenses:
+    get:
+      tags: [Expenses]
+      summary: List expenses
+      operationId: listExpenses
+      parameters:
+        - name: dateFrom
+          in: query
+          schema: { type: string, format: date }
+          description: Start of date range (YYYY-MM-DD)
+        - name: dateTo
+          in: query
+          schema: { type: string, format: date }
+          description: End of date range (YYYY-MM-DD)
+        - name: categoryId
+          in: query
+          schema: { type: string }
+          description: Filter by category ID
+      responses:
+        "200":
+          description: List of expenses
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExpenseList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      tags: [Expenses]
+      summary: Create expense
+      operationId: createExpense
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExpenseBody"
+      responses:
+        "201":
+          description: Expense created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Expense"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /expenses/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      tags: [Expenses]
+      summary: Get expense
+      operationId: getExpense
+      responses:
+        "200":
+          description: Expense
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Expense"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    put:
+      tags: [Expenses]
+      summary: Update expense
+      operationId: updateExpense
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExpenseBody"
+      responses:
+        "200":
+          description: Expense updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Expense"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      tags: [Expenses]
+      summary: Delete expense
+      operationId: deleteExpense
+      responses:
+        "204":
+          description: Deleted
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /categories:
+    get:
+      tags: [Categories]
+      summary: List categories
+      description: Predefined + user's custom categories
+      operationId: listCategories
+      responses:
+        "200":
+          description: List of categories
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CategoryList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      tags: [Categories]
+      summary: Create custom category
+      operationId: createCategory
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CategoryBody"
+      responses:
+        "201":
+          description: Category created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Category"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /categories/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    put:
+      tags: [Categories]
+      summary: Update custom category
+      operationId: updateCategory
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CategoryBody"
+      responses:
+        "200":
+          description: Category updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Category"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /report:
+    get:
+      tags: [Report]
+      summary: Spending report
+      description: Total by period and breakdown by category
+      operationId: getReport
+      parameters:
+        - name: month
+          in: query
+          schema: { type: string, pattern: "^\\d{4}-\\d{2}$" }
+          description: Month (YYYY-MM). Alternative to dateFrom/dateTo.
+        - name: dateFrom
+          in: query
+          schema: { type: string, format: date }
+        - name: dateTo
+          in: query
+          schema: { type: string, format: date }
+      responses:
+        "200":
+          description: Report data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReportResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /ai/chat:
+    post:
+      tags: [AI]
+      summary: Send message to AI assistant
+      operationId: chat
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChatBody"
+      responses:
+        "200":
+          description: Assistant reply (or stream; see implementation)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "502":
+          description: AI service unavailable
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT from login/register
+
+  security:
+    - bearerAuth: []
+
+  schemas:
+    RegisterBody:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string, minLength: 8 }
+        confirmPassword: { type: string, minLength: 8 }
+    LoginBody:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string }
+    AuthResponse:
+      type: object
+      properties:
+        token: { type: string, description: "JWT access token" }
+        user: { $ref: "#/components/schemas/User" }
+    User:
+      type: object
+      properties:
+        id: { type: string }
+        email: { type: string, format: email }
+
+    ExpenseBody:
+      type: object
+      required: [amount, categoryId, date]
+      properties:
+        amount: { type: number, minimum: 0 }
+        description: { type: string }
+        categoryId: { type: string }
+        date: { type: string, format: date }
+    Expense:
+      allOf:
+        - $ref: "#/components/schemas/ExpenseBody"
+        - type: object
+          properties:
+            id: { type: string }
+            userId: { type: string }
+            createdAt: { type: string, format: date-time }
+    ExpenseList:
+      type: object
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/Expense" } }
+
+    CategoryBody:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string }
+        icon: { type: string }
+        color: { type: string }
+    Category:
+      allOf:
+        - $ref: "#/components/schemas/CategoryBody"
+        - type: object
+          properties:
+            id: { type: string }
+            isCustom: { type: boolean }
+    CategoryList:
+      type: object
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/Category" } }
+
+    ReportResponse:
+      type: object
+      properties:
+        total: { type: number }
+        byCategory: { type: array, items: { $ref: "#/components/schemas/CategoryTotal" } }
+    CategoryTotal:
+      type: object
+      properties:
+        categoryId: { type: string }
+        categoryName: { type: string }
+        total: { type: number }
+
+    ChatBody:
+      type: object
+      required: [message]
+      properties:
+        message: { type: string }
+        conversationId: { type: string, description: Optional for follow-up context }
+    ChatResponse:
+      type: object
+      properties:
+        reply: { type: string }
+        conversationId: { type: string }
+
+    Error:
+      type: object
+      properties:
+        error: { type: string }
+
+  responses:
+    BadRequest:
+      description: Validation or bad request
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example: { error: "Invalid email or password" }
+    Unauthorized:
+      description: Missing or invalid token
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example: { error: "Unauthorized" }
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example: { error: "Not found" }

@@ -1,0 +1,198 @@
+service: extropy-expense-api
+
+frameworkVersion: "3"
+
+provider:
+  name: aws
+  runtime: nodejs20.x
+  region: ${env:AWS_REGION, opt:region, "us-east-1"}
+  stage: ${opt:stage, "dev"}
+  memorySize: 256
+  timeout: 30
+  environment:
+    STAGE: ${self:provider.stage}
+    USERS_TABLE: ${self:custom.usersTable}
+    EXPENSES_TABLE: ${self:custom.expensesTable}
+    CATEGORIES_TABLE: ${self:custom.categoriesTable}
+    JWT_SECRET: ${env:JWT_SECRET, "dev-secret-change-in-production"}
+    OPENAI_API_KEY: ${env:OPENAI_API_KEY, ""}
+  iam:
+    role:
+      statements:
+        - Effect: Allow
+          Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:UpdateItem, dynamodb:DeleteItem, dynamodb:Query, dynamodb:Scan, dynamodb:BatchGetItem]
+          Resource:
+            - !GetAtt UsersTable.Arn
+            - !Sub "${UsersTable.Arn}/index/*"
+            - !GetAtt ExpensesTable.Arn
+            - !Sub "${ExpensesTable.Arn}/index/*"
+            - !GetAtt CategoriesTable.Arn
+            - !Sub "${CategoriesTable.Arn}/index/*"
+  httpApi:
+    cors:
+      allowedOrigins: ["*"]
+      allowedHeaders: ["Content-Type", "Authorization"]
+      allowedMethods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"]
+
+plugins:
+  - serverless-dotenv-plugin
+  - serverless-esbuild
+  - serverless-offline
+
+custom:
+  dotenv:
+    exclude:
+      - AWS_ACCESS_KEY_ID
+      - AWS_SECRET_ACCESS_KEY
+      - AWS_REGION
+  serverless-offline:
+    host: 127.0.0.1
+    httpPort: 3000
+    lambdaPort: 3002
+    noAuth: true
+  usersTable: ${self:service}-${sls:stage}-users
+  expensesTable: ${self:service}-${sls:stage}-expenses
+  categoriesTable: ${self:service}-${sls:stage}-categories
+  esbuild:
+    bundle: true
+    minify: false
+    sourcemap: true
+    target: node20
+    packager: pnpm
+    exclude:
+      - aws-sdk
+
+functions:
+  # --- Auth ---
+  auth:
+    handler: src/handlers/auth.handler
+    events:
+      - httpApi:
+          path: /auth/register
+          method: post
+      - httpApi:
+          path: /auth/login
+          method: post
+
+  # --- Expenses ---
+  expenses:
+    handler: src/handlers/expenses.handler
+    events:
+      - httpApi:
+          path: /expenses
+          method: get
+      - httpApi:
+          path: /expenses
+          method: post
+      - httpApi:
+          path: /expenses/{id}
+          method: get
+      - httpApi:
+          path: /expenses/{id}
+          method: put
+      - httpApi:
+          path: /expenses/{id}
+          method: delete
+
+  # --- Categories ---
+  categories:
+    handler: src/handlers/categories.handler
+    events:
+      - httpApi:
+          path: /categories
+          method: get
+      - httpApi:
+          path: /categories
+          method: post
+      - httpApi:
+          path: /categories/{id}
+          method: put
+
+  # --- Report ---
+  report:
+    handler: src/handlers/report.handler
+    events:
+      - httpApi:
+          path: /report
+          method: get
+
+  # --- AI Chat ---
+  aiChat:
+    handler: src/handlers/ai.handler
+    events:
+      - httpApi:
+          path: /ai/chat
+          method: post
+    timeout: 60
+
+resources:
+  Resources:
+    UsersTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: ${self:custom.usersTable}
+        BillingMode: PAY_PER_REQUEST
+        AttributeDefinitions:
+          - AttributeName: userId
+            AttributeType: S
+          - AttributeName: email
+            AttributeType: S
+        KeySchema:
+          - AttributeName: userId
+            KeyType: HASH
+        GlobalSecondaryIndexes:
+          - IndexName: emailIndex
+            KeySchema:
+              - AttributeName: email
+                KeyType: HASH
+            Projection:
+              ProjectionType: ALL
+        SSESpecification:
+          SSEEnabled: true
+
+    ExpensesTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: ${self:custom.expensesTable}
+        BillingMode: PAY_PER_REQUEST
+        AttributeDefinitions:
+          - AttributeName: userId
+            AttributeType: S
+          - AttributeName: sk
+            AttributeType: S
+          - AttributeName: expenseId
+            AttributeType: S
+        KeySchema:
+          - AttributeName: userId
+            KeyType: HASH
+          - AttributeName: sk
+            KeyType: RANGE
+        GlobalSecondaryIndexes:
+          - IndexName: expenseIdIndex
+            KeySchema:
+              - AttributeName: expenseId
+                KeyType: HASH
+              - AttributeName: userId
+                KeyType: RANGE
+            Projection:
+              ProjectionType: ALL
+        SSESpecification:
+          SSEEnabled: true
+
+    CategoriesTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: ${self:custom.categoriesTable}
+        BillingMode: PAY_PER_REQUEST
+        AttributeDefinitions:
+          - AttributeName: userId
+            AttributeType: S
+          - AttributeName: sk
+            AttributeType: S
+        KeySchema:
+          - AttributeName: userId
+            KeyType: HASH
+          - AttributeName: sk
+            KeyType: RANGE
+        SSESpecification:
+          SSEEnabled: true
