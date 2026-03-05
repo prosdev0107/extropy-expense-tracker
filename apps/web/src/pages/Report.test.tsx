@@ -16,7 +16,13 @@ vi.mock("react-router-dom", async (importOriginal) => {
 });
 vi.mock("../lib/api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../lib/api")>();
-  return { ...actual, reportApi: { get: vi.fn() } };
+  return {
+    ...actual,
+    reportApi: {
+      get: vi.fn(),
+      getTrends: vi.fn(),
+    },
+  };
 });
 
 describe("Report", () => {
@@ -26,6 +32,10 @@ describe("Report", () => {
     const { reportApi } = await import("../lib/api");
     vi.mocked(reportApi.get).mockResolvedValue({
       data: { total: 100, byCategory: [{ categoryId: "food", categoryName: "Food", total: 50 }] },
+      error: undefined,
+    });
+    vi.mocked(reportApi.getTrends).mockResolvedValue({
+      data: { points: [{ month: "2025-01", total: 100 }, { month: "2025-02", total: 80 }] },
       error: undefined,
     });
   });
@@ -51,7 +61,8 @@ describe("Report", () => {
     await vi.waitFor(() => {
       expect(screen.getByText(/report/i)).toBeInTheDocument();
     });
-    await user.selectOptions(screen.getByRole("combobox"), "range");
+    const periodSelect = screen.getAllByRole("combobox")[0];
+    await user.selectOptions(periodSelect, "range");
     expect(screen.getByText("From")).toBeInTheDocument();
   });
 });

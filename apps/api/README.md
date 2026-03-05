@@ -49,7 +49,7 @@ Do not commit `.env.dev` or `.env.prod`. Optional overrides: `.env.dev.local` / 
 | Command | Description |
 |---------|-------------|
 | `pnpm run dev` | Run API locally (http://localhost:3000), uses `.env.dev` |
-| `pnpm run deploy` | Deploy to production (stage `prod`), uses `.env.prod` |
+| `pnpm run deploy` | Deploy to production (stage `prod`); serverless-dotenv-plugin loads `.env.prod` |
 | `pnpm run build` | Type-check + serverless package |
 | `pnpm run test` | Unit tests (Vitest) |
 | `pnpm run lint` | ESLint |

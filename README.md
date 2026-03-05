@@ -6,7 +6,7 @@ A fullstack expense-tracking application with a conversational AI assistant. Use
 
 Live Demo: 
 frontend - http://extropy-expense-tracker-web.s3-website-us-east-1.amazonaws.com/
-api - VITE_API_URL=https://s9xh5m4opg.execute-api.us-east-1.amazonaws.com
+api - https://f8l2uu3j68.execute-api.us-east-1.amazonaws.com
 
 Repo:
 https://github.com/prosdev0107/extropy-expense-tracker
@@ -15,17 +15,22 @@ https://github.com/prosdev0107/extropy-expense-tracker
 
 ## In a Nutshell
 
-- **Expense tracker:** Sign up, log expenses (amount, description, category, date), edit/delete, filter by date and category. Predefined + custom categories. Monthly totals and spending breakdown by category (charts).
-- **AI assistant:** Chat interface backed by an LLM (Claude/OpenAI). Your data is injected as context so the assistant answers questions about *your* spending. Streaming replies, clear errors when the AI is unavailable.
+- **Expense tracker:** Sign up, log expenses (amount, description, category, date), edit/delete, filter by date and category. Predefined + custom categories. **Budget per category** (set on Categories page; Report shows spent vs budget and “over” when exceeded). Monthly totals and spending breakdown by category (charts).
+- **AI assistant:** Chat interface backed by an LLM (OpenAI). Your data is injected as context so the assistant answers questions about *your* spending. Clear error handling when the AI is unavailable. *(Streaming responses can be added via Lambda response streaming for incremental display.)*
 - **Deliverables:** Public GitHub repo, live app URL, README with setup and architecture. Optional short video walkthrough.
 
 ---
 
 ## Prerequisites
 
-- **Node.js** 20+ ([nodejs.org](https://nodejs.org))
-- **pnpm** 9.x (`npm install -g pnpm` or see [pnpm.io](https://pnpm.io))
-- **AWS CLI** (optional for local dev; required for deploy) — [Install AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html). Configure credentials (e.g. `aws configure` or env vars) so the Serverless Framework can deploy.
+Install these before following the setup:
+
+| Tool | Version / notes |
+|------|------------------|
+| **Node.js** | 20 or later — [nodejs.org](https://nodejs.org). Check with `node -v`. |
+| **pnpm** | 9.x — `npm install -g pnpm` or see [pnpm.io](https://pnpm.io). Check with `pnpm -v`. |
+| **Git** | For cloning the repo. |
+| **AWS CLI** | Optional for local dev; **required for deploy**. [Install AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html). Configure credentials (e.g. `aws configure` or env vars in `.env.dev` / `.env.prod`) so the Serverless Framework can deploy. |
 
 ---
 
@@ -38,23 +43,52 @@ https://github.com/prosdev0107/extropy-expense-tracker
    pnpm install
    ```
 
-2. **Configure API env** (for running or deploying the API)
-   - In `apps/api`: copy `env.dev.example` → `.env.dev` (local) and/or `env.prod.example` → `.env.prod` (deploy prod).
-   - Fill in AWS credentials (`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`). For production, set `JWT_SECRET` and `OPENAI_API_KEY` in `.env.prod`.
-   - Do not commit `.env.dev` or `.env.prod`.
+2. **Place env files** (see [Environment configuration](#environment-configuration) for the full table)
+   - **API:** In `apps/api`, copy `env.dev.example` → `.env.dev` (local) and/or `env.prod.example` → `.env.prod` (deploy). Fill in `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`. For production, set `JWT_SECRET` and `OPENAI_API_KEY` in `.env.prod`.
+   - **Web:** In `apps/web`, copy `env.development.example` → `.env.development` (local) and/or `env.production.example` → `.env.production` (production). For local dev, `VITE_API_URL` can be left empty (defaults to `http://localhost:3000`). For production build, set `VITE_API_URL` to your deployed API base URL (no trailing slash).
+   - Do **not** commit `.env.dev`, `.env.prod`, `.env.development`, or `.env.production`.
 
-3. **Configure web env** (for running or building the frontend)
-   - In `apps/web`: copy `env.development.example` → `.env.development` (local) and/or `env.production.example` → `.env.production` (production build).
-   - For local dev, set `VITE_API_URL=http://localhost:3000` (or leave empty for that default).
-   - For production build, set `VITE_API_URL` to your deployed API base URL (no trailing slash).
-   - Do not commit env files if they contain secrets or project-specific URLs.
+3. **Run locally** (API + web)
+   - From repo root: **`pnpm run dev`** — starts the API at http://localhost:3000 and the web app at http://localhost:5173. The web app uses `VITE_API_URL` (default http://localhost:3000).
+   - API only: from `apps/api`, `pnpm run dev`. Web only: from `apps/web`, `pnpm run dev` (or root `pnpm --filter web run dev`).
 
-4. **Run locally** (API + web together)
-   - From repo root: `pnpm run dev` — starts **both** the API (http://localhost:3000) and the web app (http://localhost:5173). The web app uses `VITE_API_URL` (e.g. http://localhost:3000).
-   - To run only the API: from `apps/api`, `pnpm run dev`. To run only the web app: from `apps/web`, `pnpm run dev` (or root `pnpm --filter web run dev`).
+4. **Deploy** (see [Deploy](#deploy) for full steps)
+   - Deploy API first from `apps/api`: `pnpm run deploy` (uses `.env.prod`). Note the API base URL from the output.
+   - Set `VITE_API_URL` and `DEPLOY_BUCKET` in `apps/web/.env.production`, then from root run `pnpm run deploy` (or `pnpm --filter web run deploy` for web only).
 
-5. **Or use a deployed API**
-   - Deploy first (see [Deploy](#deploy)), then set `VITE_API_URL` in `apps/web/.env.production` to the API base URL and run or build the web app.
+---
+
+## Environment configuration
+
+### Where each env file goes
+
+| Copy from | Place at | When used |
+|-----------|----------|-----------|
+| `apps/api/env.dev.example` | `apps/api/.env.dev` | Running API locally (`pnpm run dev`) |
+| `apps/api/env.prod.example` | `apps/api/.env.prod` | Deploying API to production (`pnpm run deploy`) |
+| `apps/web/env.development.example` | `apps/web/.env.development` | Running web app locally |
+| `apps/web/env.production.example` | `apps/web/.env.production` | Building for production and deploying web app |
+
+Do **not** commit `.env.dev`, `.env.prod`, `.env.development`, or `.env.production` (they may contain secrets). The `*\.example` files are safe to commit.
+
+### Variables reference
+
+| Variable | App | Env file | Description | Required |
+|----------|-----|----------|-------------|----------|
+| `AWS_ACCESS_KEY_ID` | API | `.env.dev`, `.env.prod` | AWS access key for Lambda/DynamoDB and deploy | Yes (for run/deploy) |
+| `AWS_SECRET_ACCESS_KEY` | API | `.env.dev`, `.env.prod` | AWS secret key | Yes (for run/deploy) |
+| `AWS_REGION` | API | `.env.dev`, `.env.prod` | AWS region (e.g. `us-east-1`) | Yes |
+| `JWT_SECRET` | API | `.env.dev`, `.env.prod` | Secret for signing/verifying JWTs; use a strong value in prod | Optional in dev (has default); **required** in prod |
+| `OPENAI_API_KEY` | API | `.env.dev`, `.env.prod` | OpenAI API key for the AI assistant | Optional; if missing, `/ai/chat` returns 502 with a clear message |
+| `VITE_API_URL` | Web | `.env.development`, `.env.production` | API base URL (no trailing slash) | Optional in dev (defaults to `http://localhost:3000`); set for prod build |
+| `DEPLOY_BUCKET` | Web | `.env.production` | S3 bucket name for frontend deploy | Required only when running `pnpm run deploy` for the web app |
+
+Table names (`USERS_TABLE`, `EXPENSES_TABLE`, `CATEGORIES_TABLE`) are set by the Serverless Framework at deploy time from `serverless.yml`; you do not put them in env files.
+
+### Graceful failure when variables are missing
+
+- **API:** If DynamoDB table names are missing (misconfiguration), endpoints return **400** with a clear “Server misconfiguration” message. If `OPENAI_API_KEY` is missing, `POST /ai/chat` returns **502** with a message like “Assistant is not configured”.
+- **Web:** If `VITE_API_URL` is unset, the app uses `http://localhost:3000`. If `DEPLOY_BUCKET` is missing when you run the deploy script, the script exits with a **helpful message** telling you to set it in `.env.production`.
 
 ---
 
@@ -64,7 +98,7 @@ https://github.com/prosdev0107/extropy-expense-tracker
 
 From `apps/api`:
 
-- **Deploy:** `pnpm run deploy` — uses `.env.prod`, deploys stage `prod`. Set `JWT_SECRET` and `OPENAI_API_KEY` in `.env.prod`. Note the **API base URL** in the deploy output (e.g. `https://xxxxxx.execute-api.us-east-1.amazonaws.com`).
+- **Deploy:** `pnpm run deploy` — loads `.env.prod` via serverless-dotenv-plugin (stage `prod`), deploys. Set `JWT_SECRET` and `OPENAI_API_KEY` in `.env.prod`. Note the **API base URL** in the deploy output (e.g. `https://xxxxxx.execute-api.us-east-1.amazonaws.com`). The URL stays the same as long as you use the same stage and do not run `serverless remove`.
 
 ### Frontend (S3 — fast and simple)
 
@@ -82,6 +116,21 @@ From `apps/api`:
    Builds and syncs `dist/` to S3. App URL: `http://YOUR-BUCKET-NAME.s3-website-us-east-1.amazonaws.com` (or your region). Add CloudFront later if you want HTTPS.
 
 After deploy, set the **Live app URL** and **API base URL** in [Deliverables](#deliverables) below.
+
+---
+
+## Troubleshooting
+
+| Issue | What to check |
+|-------|----------------|
+| **API won’t start locally** | Ensure `apps/api/.env.dev` exists (copy from `env.dev.example`) and contains `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`. Without valid AWS credentials, serverless-offline may fail. |
+| **Port 3000 or 5173 already in use** | Stop the other process using that port, or change the API port in `apps/api/serverless.yml` under `serverless-offline.httpPort` and set `VITE_API_URL` in the web app to match. |
+| **Web app can’t reach the API** (network/CORS errors) | For local dev, set `VITE_API_URL=http://localhost:3000` in `apps/web/.env.development` (no trailing slash). Ensure the API is running. CORS is enabled in the API for all origins; if you still see CORS errors, confirm the request URL matches the API base. |
+| **“Server misconfiguration” or 400 from API** | Table names are set by Serverless at deploy; locally they come from `serverless.yml` (custom section). If you see this after a fresh deploy, re-run deploy or check CloudFormation for the DynamoDB tables. |
+| **AI chat returns 502 “Assistant is not configured”** | Set `OPENAI_API_KEY` in `apps/api/.env.dev` (local) or `.env.prod` (deployed). Get a key from [OpenAI API keys](https://platform.openai.com/api-keys). Redeploy the API after changing `.env.prod`. |
+| **Deploy fails: missing credentials** | Configure AWS: `aws configure` or set `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION` in `apps/api/.env.prod`. The dotenv plugin loads it when you run deploy with `--stage prod`. |
+| **Web deploy fails: “Set DEPLOY_BUCKET”** | Add `DEPLOY_BUCKET=your-bucket-name` to `apps/web/.env.production`. Create the S3 bucket first and enable static website hosting (see [Deploy](#deploy)). |
+| **Wrong Node or pnpm version** | Use Node 20+ (`node -v`) and pnpm 9.x (`pnpm -v`). If you use `nvm`, run `nvm use` in the repo if an `.nvmrc` is present. |
 
 ---
 

@@ -118,6 +118,7 @@ export interface Category {
   icon?: string;
   color?: string;
   isCustom?: boolean;
+  budget?: number;
 }
 
 export interface CategoryListResponse {
@@ -127,13 +128,13 @@ export interface CategoryListResponse {
 export const categoriesApi = {
   list: (token: string) =>
     request<CategoryListResponse>("/categories", { token }),
-  create: (body: { name: string; icon?: string; color?: string }, token: string) =>
+  create: (body: { name: string; icon?: string; color?: string; budget?: number }, token: string) =>
     request<Category>("/categories", {
       method: "POST",
       body: JSON.stringify(body),
       token,
     }),
-  update: (id: string, body: { name?: string; icon?: string; color?: string }, token: string) =>
+  update: (id: string, body: { name?: string; icon?: string; color?: string; budget?: number | null }, token: string) =>
     request<Category>(`/categories/${id}`, {
       method: "PUT",
       body: JSON.stringify(body),
@@ -146,11 +147,21 @@ export interface CategoryTotal {
   categoryId: string;
   categoryName: string;
   total: number;
+  budget?: number;
 }
 
 export interface ReportResponse {
   total: number;
   byCategory: CategoryTotal[];
+}
+
+export interface ReportTrendsPoint {
+  month: string;
+  total: number;
+}
+
+export interface ReportTrendsResponse {
+  points: ReportTrendsPoint[];
 }
 
 export const reportApi = {
@@ -160,6 +171,54 @@ export const reportApi = {
     if (params.dateFrom) q.set("dateFrom", params.dateFrom);
     if (params.dateTo) q.set("dateTo", params.dateTo);
     return request<ReportResponse>(`/report?${q.toString()}`, { token });
+  },
+  getTrends: (params: { months?: number }, token: string) => {
+    const q = new URLSearchParams();
+    if (params.months != null) q.set("months", String(params.months));
+    return request<ReportTrendsResponse>(`/report/trends?${q.toString()}`, { token });
+  },
+  /** Fetches CSV and triggers browser download. Returns error if not ok or 401. */
+  exportCsv: async (
+    params: { month?: string; dateFrom?: string; dateTo?: string },
+    token: string
+  ): Promise<{ error?: ApiError }> => {
+    const q = new URLSearchParams();
+    if (params.month) q.set("month", params.month);
+    if (params.dateFrom) q.set("dateFrom", params.dateFrom);
+    if (params.dateTo) q.set("dateTo", params.dateTo);
+    const url = `${API_URL}/report/export?${q.toString()}`;
+    let res: Response;
+    try {
+      res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+    } catch {
+      return { error: { status: 0, error: "Network error. Try again.", networkError: true } };
+    }
+    if (res.status === 401) return { error: { status: 401, error: "Unauthorized" } };
+    if (!res.ok) {
+      const text = await res.text();
+      let error = res.statusText;
+      try {
+        const j = JSON.parse(text);
+        if (j?.error) error = j.error;
+      } catch {
+        /* ignore */
+      }
+      return { error: { status: res.status, error } };
+    }
+    const csv = await res.text();
+    const disposition = res.headers.get("Content-Disposition");
+    let filename = "expenses.csv";
+    if (disposition) {
+      const match = /filename="?([^";\n]+)"?/.exec(disposition);
+      if (match?.[1]) filename = match[1].trim();
+    }
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(a.href);
+    return {};
   },
 };
 

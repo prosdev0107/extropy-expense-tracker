@@ -45,3 +45,17 @@ export function serverError(message: string): APIGatewayProxyResultV2 {
 export function serviceUnavailable(message: string): APIGatewayProxyResultV2 {
   return json(502, { error: message });
 }
+
+/** Returns 200 with CSV body and attachment disposition. */
+export function csvAttachment(csvBody: string, filename = "expenses.csv"): APIGatewayProxyResultV2 {
+  return {
+    statusCode: 200,
+    headers: {
+      "Content-Type": "text/csv; charset=utf-8",
+      "Content-Disposition": `attachment; filename="${filename}"`,
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Headers": "Content-Type, Authorization",
+    },
+    body: csvBody,
+  };
+}

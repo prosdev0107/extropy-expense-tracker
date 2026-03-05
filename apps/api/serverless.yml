@@ -29,6 +29,8 @@ provider:
             - !GetAtt CategoriesTable.Arn
             - !Sub "${CategoriesTable.Arn}/index/*"
   httpApi:
+    # id: ${env:HTTP_API_ID, ''}
+    name: extropy-expense-api-${sls:stage}
     cors:
       allowedOrigins: ["*"]
       allowedHeaders: ["Content-Type", "Authorization"]
@@ -41,6 +43,7 @@ plugins:
 
 custom:
   dotenv:
+    path: .env.${sls:stage}
     exclude:
       - AWS_ACCESS_KEY_ID
       - AWS_SECRET_ACCESS_KEY
@@ -114,6 +117,12 @@ functions:
     events:
       - httpApi:
           path: /report
+          method: get
+      - httpApi:
+          path: /report/trends
+          method: get
+      - httpApi:
+          path: /report/export
           method: get
 
   # --- AI Chat ---

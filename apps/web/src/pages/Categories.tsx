@@ -12,6 +12,7 @@ export default function Categories() {
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [formName, setFormName] = useState("");
+  const [formBudget, setFormBudget] = useState<string>("");
   const [submitLoading, setSubmitLoading] = useState(false);
 
   const load = useCallback(async () => {
@@ -35,14 +36,24 @@ export default function Categories() {
 
   const openAdd = () => {
     setFormName("");
+    setFormBudget("");
     setEditingId(null);
     setShowForm(true);
   };
 
   const openEdit = (c: Category) => {
     setFormName(c.name);
+    setFormBudget(c.budget != null ? String(c.budget) : "");
     setEditingId(c.id);
     setShowForm(true);
+  };
+
+  const parseBudgetInput = (): number | null => {
+    const s = formBudget.trim();
+    if (s === "") return null;
+    const n = parseFloat(s);
+    if (Number.isNaN(n) || n < 0) return null;
+    return n;
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -50,16 +61,31 @@ export default function Categories() {
     const token = getToken();
     if (!token) return;
     const name = formName.trim();
-    if (!name) {
+    const editing = items.find((c) => c.id === editingId);
+    const isPredefined = editing && !editing.isCustom;
+    if (!isPredefined && !name) {
       setError("Name is required.");
+      return;
+    }
+    const budget = parseBudgetInput();
+    if (isPredefined && budget === null && formBudget.trim() !== "") {
+      setError("Budget must be a number >= 0.");
       return;
     }
     setSubmitLoading(true);
     setError("");
     if (editingId) {
+      const updateBody: { name?: string; budget?: number | null } = {};
+      if (!isPredefined) updateBody.name = name;
+      if (isPredefined) {
+        updateBody.budget = budget !== null ? budget : 0;
+      } else {
+        if (formBudget.trim() !== "") updateBody.budget = budget ?? null;
+        else updateBody.budget = budget;
+      }
       const { error: err } = await categoriesApi.update(
         editingId,
-        { name },
+        updateBody as { name?: string; budget?: number | null },
         token
       );
       setSubmitLoading(false);
@@ -72,7 +98,9 @@ export default function Categories() {
       setShowForm(false);
       setEditingId(null);
     } else {
-      const { error: err } = await categoriesApi.create({ name }, token);
+      const createBody: { name: string; budget?: number } = { name };
+      if (budget !== null) createBody.budget = budget;
+      const { error: err } = await categoriesApi.create(createBody, token);
       setSubmitLoading(false);
       if (whenUnauthorized(err, logout, navigate)) return;
       if (err) {
@@ -106,16 +134,44 @@ export default function Categories() {
 
       {showForm && (
         <div className="card">
-          <h3>{editingId ? "Edit category" : "New category"}</h3>
+          <h3>
+            {editingId
+              ? items.find((c) => c.id === editingId)?.isCustom === false
+                ? "Set budget"
+                : "Edit category"
+              : "New category"}
+          </h3>
+          {editingId && items.find((c) => c.id === editingId)?.isCustom === false && (
+            <p style={{ margin: "0 0 1rem", color: "#555" }}>
+              Category: <strong>{items.find((c) => c.id === editingId)?.name}</strong>
+            </p>
+          )}
           <form onSubmit={handleSubmit}>
+            {(editingId == null || items.find((c) => c.id === editingId)?.isCustom !== false) && (
+              <div className="form-group">
+                <label htmlFor="category-name">Name</label>
+                <input
+                  id="category-name"
+                  type="text"
+                  value={formName}
+                  onChange={(e) => setFormName(e.target.value)}
+                  required={editingId == null}
+                  disabled={submitLoading}
+                />
+              </div>
+            )}
             <div className="form-group">
-              <label htmlFor="category-name">Name</label>
+              <label htmlFor="category-budget">
+                Budget {editingId && items.find((c) => c.id === editingId)?.isCustom === false ? "" : "(optional)"}
+              </label>
               <input
-                id="category-name"
-                type="text"
-                value={formName}
-                onChange={(e) => setFormName(e.target.value)}
-                required
+                id="category-budget"
+                type="number"
+                min={0}
+                step={0.01}
+                value={formBudget}
+                onChange={(e) => setFormBudget(e.target.value)}
+                placeholder="e.g. 500"
                 disabled={submitLoading}
               />
             </div>
@@ -164,16 +220,32 @@ export default function Categories() {
                       (custom)
                     </span>
                   )}
+                  {c.budget != null && c.budget > 0 && (
+                    <span style={{ marginLeft: "0.5rem", color: "#2563eb", fontSize: "0.85rem" }}>
+                      Budget: {Number(c.budget).toFixed(2)}
+                    </span>
+                  )}
                 </span>
-                {c.isCustom && (
-                  <button
-                    type="button"
-                    className="btn btn-sm"
-                    onClick={() => openEdit(c)}
-                  >
-                    Edit
-                  </button>
-                )}
+                <span style={{ display: "flex", gap: "0.5rem" }}>
+                  {!c.isCustom && (
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      onClick={() => openEdit(c)}
+                    >
+                      {c.budget != null && c.budget > 0 ? "Edit budget" : "Set budget"}
+                    </button>
+                  )}
+                  {c.isCustom && (
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      onClick={() => openEdit(c)}
+                    >
+                      Edit
+                    </button>
+                  )}
+                </span>
               </li>
             ))}
           </ul>

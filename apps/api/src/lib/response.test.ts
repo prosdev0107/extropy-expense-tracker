@@ -8,6 +8,7 @@ import {
   noContent,
   serverError,
   serviceUnavailable,
+  csvAttachment,
 } from "./response";
 
 const CORS = "Access-Control-Allow-Origin";
@@ -75,5 +76,14 @@ describe("response helpers", () => {
     const res = badRequest("");
     expect(res.statusCode).toBe(400);
     expect(JSON.parse(res.body as string)).toEqual({ error: "" });
+  });
+
+  it("csvAttachment returns 200 with CSV Content-Type and attachment disposition", () => {
+    const res = csvAttachment("Date,Amount\n2025-01-01,10", "expenses.csv");
+    expect(res.statusCode).toBe(200);
+    expect(res.headers?.["Content-Type"]).toContain("text/csv");
+    expect(res.headers?.["Content-Disposition"]).toContain("attachment");
+    expect(res.headers?.["Content-Disposition"]).toContain("expenses.csv");
+    expect(res.body).toBe("Date,Amount\n2025-01-01,10");
   });
 });
